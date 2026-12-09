@@ -173,6 +173,11 @@ def preparar_catalogo():
     
         if tabla is None or not campos_basicos.issubset(tabla.columns):
             raise ValueError("La base de carreras actualizada no está disponible.")
+        # Oferta IES 5 de ingreso 2027: usar el respaldo actualizado si la publicación de Sheets está demorada.
+        if copia is not None:
+            ies5 = copia["Institución"].astype(str).str.strip().str.casefold().eq("ies 5")
+            if ies5.any():
+                tabla = pd.concat([tabla[~tabla["Institución"].astype(str).str.strip().str.casefold().eq("ies 5")], copia[ies5]], ignore_index=True)
         tabla = tabla[tabla["Carrera"].astype(str).str.strip().ne("")].copy()
         tabla = tabla.rename(columns={
             "Carrera": "Carrera / título",
@@ -200,7 +205,7 @@ def preparar_catalogo():
         # de la planilla NO significa que el instituto haya dejado de dictarla.
         # Para los IES ya depurados (1, 2, 6, 9, 10 y 11) se mantienen las
         # decisiones previas para no reintroducir registros descartados.
-        conservar_respaldo_de = {"ies 3", "ies 4", "ies 5"}
+        conservar_respaldo_de = {"ies 3", "ies 4"}
         def clave_textual(valor):
             import unicodedata
             import re
